@@ -79,14 +79,14 @@ class IsbnSearchTest extends TestCase
         $this->getJson('/books/isbn/9784873115658')->assertStatus(502);
     }
 
-    public function test_rejects_invalid_isbn_without_calling_api(): void
+    public function test_returns_400_when_isbn_is_not_13_characters_without_calling_api(): void
     {
         Http::fake();
 
         $this->getJson('/books/isbn/123')
-            ->assertUnprocessable()
-            ->assertExactJson(['error' => 'ISBNは13桁の数字で入力してください。']);
-        $this->getJson('/books/isbn/978487311565x')->assertUnprocessable();
+            ->assertBadRequest()
+            ->assertExactJson(['error' => 'ISBNは13桁で入力してください。']);
+        $this->getJson('/books/isbn/97848731156581')->assertBadRequest();
 
         Http::assertNothingSent();
     }
