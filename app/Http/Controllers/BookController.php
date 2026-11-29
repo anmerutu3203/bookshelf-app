@@ -5,17 +5,25 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BookRequest;
 use App\Models\Book;
 use App\Models\Genre;
+use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $books = Book::with('genres')
-            ->withAvg('reviews', 'rating')
-            ->latest()
-            ->paginate(10);
+        // keyword[]=x のような配列は画面でも扱えないため、文字列以外の条件は無視する
+        $request->query->replace(array_filter($request->query(), 'is_string'));
+        $genreId = filter_var($request->query('genre'), FILTER_VALIDATE_INT) ?: null;
 
-        return view('books.index', compact('books'));
+        $books = Book::search($request->query('keyword'), $genreId)
+            ->sortBy($request->query('sort'))
+            ->with('genres')
+            ->withAvg('reviews', 'rating')
+            ->paginate(10)
+            ->withQueryString();
+        $genres = Genre::orderBy('id')->get();
+
+        return view('books.index', compact('books', 'genres'));
     }
 
     public function show(Book $book)
