@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\IsbnSearchRequest;
 use App\Services\GoogleBooksService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -13,10 +12,14 @@ class BookIsbnController extends Controller
     /**
      * ISBN で Google Books API を検索し、フォーム入力用の書籍情報を JSON で返す。
      */
-    public function __invoke(IsbnSearchRequest $request, GoogleBooksService $googleBooks): JsonResponse
+    public function __invoke(string $isbn, GoogleBooksService $googleBooks): JsonResponse
     {
+        if (mb_strlen($isbn) !== 13) {
+            return response()->json(['error' => 'ISBNは13桁で入力してください。'], 400);
+        }
+
         try {
-            $book = $googleBooks->findByIsbn($request->validated('isbn'));
+            $book = $googleBooks->findByIsbn($isbn);
         } catch (ConnectionException|RequestException $e) {
             report($e);
 
