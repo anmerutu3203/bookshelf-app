@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\BookRequest;
-use App\Http\Requests\BookSearchRequest;
 use App\Models\Book;
 use App\Models\Genre;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class BookController extends Controller
@@ -14,10 +14,14 @@ class BookController extends Controller
     /**
      * 書籍一覧を検索条件・並び順に従って10件ずつ表示する。
      */
-    public function index(BookSearchRequest $request): View
+    public function index(Request $request): View
     {
-        $books = Book::search($request->validated('keyword'), $request->validated('genre'))
-            ->sortBy($request->validated('sort'))
+        // keyword[]=x のような配列は画面でも扱えないため、文字列以外の条件は無視する
+        $request->query->replace(array_filter($request->query(), 'is_string'));
+        $genreId = filter_var($request->query('genre'), FILTER_VALIDATE_INT) ?: null;
+
+        $books = Book::search($request->query('keyword'), $genreId)
+            ->sortBy($request->query('sort'))
             ->with('genres')
             ->withAvg('reviews', 'rating')
             ->paginate(10)
