@@ -73,11 +73,11 @@ class ReadingPlanTest extends TestCase
     public function test_create_validation(): void
     {
         $this->actingAs($this->user)->post('/reading-plans', [])
-            ->assertSessionHasErrors(['book_id' => '書籍を選択してください。', 'target_date' => '期日を入力してください。']);
+            ->assertSessionHasErrors(['book_id' => '書籍を選択してください。', 'target_date' => '期日は必須です。']);
         $this->actingAs($this->user)->post('/reading-plans', ['book_id' => 999, 'target_date' => 'abc'])
-            ->assertSessionHasErrors(['book_id' => '選択された書籍が存在しません。', 'target_date' => '期日は有効な日付で入力してください。']);
+            ->assertSessionHasErrors(['book_id' => '選択された書籍は存在しません。', 'target_date' => '期日は有効な日付形式で入力してください。']);
         $this->actingAs($this->user)->post('/reading-plans', ['book_id' => Book::factory()->create()->id, 'target_date' => today()->subDay()->toDateString()])
-            ->assertSessionHasErrors(['target_date' => '期日は今日以降の日付を入力してください。']);
+            ->assertSessionHasErrors(['target_date' => '今日以降の日付を指定してください。']);
         $this->assertDatabaseCount('reading_plans', 0);
     }
 
@@ -88,7 +88,7 @@ class ReadingPlanTest extends TestCase
         $data = ['book_id' => $book->id, 'target_date' => today()->toDateString()];
 
         $this->actingAs($this->user)->post('/reading-plans', $data)
-            ->assertSessionHasErrors(['book_id' => 'この書籍には読書中の計画がすでにあります。']);
+            ->assertSessionHasErrors(['book_id' => 'この書籍はすでに進行中の読書計画が存在します。']);
 
         // 読了済みなら同じ書籍でもう一度計画できる。他人の計画は関係ない
         ReadingPlan::query()->update(['status' => ReadingPlanStatus::Completed]);
@@ -105,7 +105,7 @@ class ReadingPlanTest extends TestCase
         $this->actingAs($this->user)
             ->put("/reading-plans/{$plan->id}", ['target_date' => today()->addMonth()->toDateString(), 'book_id' => $otherBook->id])
             ->assertRedirect('/reading-plans')
-            ->assertSessionHas('success', '期日を変更しました。');
+            ->assertSessionHas('success', '読書計画を更新しました。');
 
         $plan->refresh();
         $this->assertTrue($plan->target_date->isSameDay(today()->addMonth()));
@@ -117,9 +117,9 @@ class ReadingPlanTest extends TestCase
         $plan = ReadingPlan::factory()->for($this->user)->create();
 
         $this->actingAs($this->user)->put("/reading-plans/{$plan->id}", ['target_date' => ''])
-            ->assertSessionHasErrors(['target_date' => '期日を入力してください。']);
+            ->assertSessionHasErrors(['target_date' => '期日は必須です。']);
         $this->actingAs($this->user)->put("/reading-plans/{$plan->id}", ['target_date' => today()->subDay()->toDateString()])
-            ->assertSessionHasErrors(['target_date' => '期日は今日以降の日付を入力してください。']);
+            ->assertSessionHasErrors(['target_date' => '今日以降の日付を指定してください。']);
     }
 
     public function test_extending_expired_plan_returns_it_to_in_progress(): void
@@ -131,11 +131,37 @@ class ReadingPlanTest extends TestCase
         $this->assertSame(ReadingPlanStatus::InProgress, $plan->refresh()->status);
     }
 
+    public function test_expired_plan_cannot_resume_while_same_book_is_in_progress(): void
+    {
+        $plan = ReadingPlan::factory()->for($this->user)->expired()->create();
+        // 他人の読書中の計画は影響しない
+        ReadingPlan::factory()->for($plan->book)->create();
+        $other = ReadingPlan::factory()->for($this->user)->for($plan->book)->create();
+        $data = ['target_date' => today()->addDay()->toDateString()];
+
+        $this->actingAs($this->user)->put("/reading-plans/{$plan->id}", $data)
+            ->assertSessionHasErrors(['target_date' => 'この書籍はすでに進行中の読書計画が存在します。']);
+        $this->assertSame(ReadingPlanStatus::Expired, $plan->refresh()->status);
+
+        // 他人から見ると、重複の有無にかかわらず 403
+        $this->actingAs(User::factory()->create())->put("/reading-plans/{$plan->id}", $data)->assertForbidden();
+
+        // 読書中の計画そのものの期日変更は妨げない
+        $this->actingAs($this->user)->put("/reading-plans/{$other->id}", $data)->assertSessionHasNoErrors();
+
+        // 読書中の計画がなくなれば、読書中に戻せる
+        $other->delete();
+        $this->actingAs($this->user)->put("/reading-plans/{$plan->id}", $data)->assertSessionHasNoErrors();
+        $this->assertSame(ReadingPlanStatus::InProgress, $plan->refresh()->status);
+    }
+
     public function test_owner_can_complete_plan(): void
     {
         $plan = ReadingPlan::factory()->for($this->user)->create();
 
-        $this->actingAs($this->user)->post("/reading-plans/{$plan->id}/complete")->assertRedirect('/reading-plans');
+        $this->actingAs($this->user)->post("/reading-plans/{$plan->id}/complete")
+            ->assertRedirect('/reading-plans')
+            ->assertSessionHas('success', '読書計画を完了しました。');
 
         $plan->refresh();
         $this->assertSame(ReadingPlanStatus::Completed, $plan->status);
