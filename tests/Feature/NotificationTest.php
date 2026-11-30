@@ -64,11 +64,16 @@ class NotificationTest extends TestCase
         $this->actingAs($user)->get('/notifications')->assertDontSee('既読にする');
     }
 
+    public function test_missing_notification_returns_404(): void
+    {
+        $this->actingAs(User::factory()->create())->post('/notifications/missing/read')->assertNotFound();
+    }
+
     public function test_other_users_notification_cannot_be_read(): void
     {
         $id = $this->notifyUser(User::factory()->create());
 
-        $this->actingAs(User::factory()->create())->post("/notifications/{$id}/read")->assertNotFound();
+        $this->actingAs(User::factory()->create())->post("/notifications/{$id}/read")->assertForbidden();
         $this->assertDatabaseHas('notifications', ['id' => $id, 'read_at' => null]);
     }
 }

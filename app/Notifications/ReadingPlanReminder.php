@@ -42,6 +42,7 @@ class ReadingPlanReminder extends Notification
             'reading_plan_id' => $this->plan->id,
             'book_id' => $this->plan->book_id,
             'timing' => $this->timing,
+            'target_date' => $date,
             'title' => $heading,
             'body' => $body,
         ];

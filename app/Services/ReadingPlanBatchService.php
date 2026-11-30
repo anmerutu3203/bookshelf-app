@@ -38,7 +38,7 @@ class ReadingPlanBatchService
 
     /**
      * 期日3日前・期日当日（読書中）と、期日から3日後（期限切れ）の計画にリマインダーを送る。
-     * 同じ計画・同じタイミングの通知は一度だけ送る。
+     * 同じ計画・同じタイミング・同じ期日の通知は一度だけ送る（期日を変更したら、新しい期日で改めて送る）。
      */
     public function sendReminders(Carbon $today): int
     {
@@ -56,6 +56,7 @@ class ReadingPlanBatchService
                 ->reject(fn (ReadingPlan $plan) => $plan->user->notifications()
                     ->where('data->reading_plan_id', $plan->id)
                     ->where('data->timing', $timing)
+                    ->where('data->target_date', $plan->target_date->format('Y-m-d'))
                     ->exists())
                 ->each(fn (ReadingPlan $plan) => $plan->user->notify(new ReadingPlanReminder($plan, $timing))))
             ->count();
