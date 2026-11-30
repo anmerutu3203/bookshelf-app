@@ -79,4 +79,16 @@ class ReadingPlan extends Model
 
         $this->save();
     }
+
+    /**
+     * 期限切れの計画のうち、同じ書籍に別の読書中の計画があり、読書中に戻せないもの。
+     */
+    public function isBlockedFromResuming(): bool
+    {
+        return $this->status === ReadingPlanStatus::Expired
+            && self::where('user_id', $this->user_id)
+                ->where('book_id', $this->book_id)
+                ->ofStatus(ReadingPlanStatus::InProgress)
+                ->exists();
+    }
 }

@@ -33,12 +33,12 @@ class ReadingPlanStoreRequest extends FormRequest
     {
         return [
             'book_id.required' => '書籍を選択してください。',
-            'book_id.integer' => '選択された書籍が存在しません。',
-            'book_id.exists' => '選択された書籍が存在しません。',
-            'book_id.unique' => 'この書籍には読書中の計画がすでにあります。',
-            'target_date.required' => '期日を入力してください。',
-            'target_date.date' => '期日は有効な日付で入力してください。',
-            'target_date.after_or_equal' => '期日は今日以降の日付を入力してください。',
+            'book_id.integer' => '選択された書籍は存在しません。',
+            'book_id.exists' => '選択された書籍は存在しません。',
+            'book_id.unique' => 'この書籍はすでに進行中の読書計画が存在します。',
+            'target_date.required' => '期日は必須です。',
+            'target_date.date' => '期日は有効な日付形式で入力してください。',
+            'target_date.after_or_equal' => '今日以降の日付を指定してください。',
         ];
     }
 }
