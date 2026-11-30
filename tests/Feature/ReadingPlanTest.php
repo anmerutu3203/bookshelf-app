@@ -32,6 +32,9 @@ class ReadingPlanTest extends TestCase
         $this->post('/reading-plans')->assertRedirect('/login');
         $this->get("/reading-plans/{$plan->id}/edit")->assertRedirect('/login');
         $this->post("/reading-plans/{$plan->id}/complete")->assertRedirect('/login');
+        $this->put("/reading-plans/{$plan->id}", ['target_date' => today()->toDateString()])->assertRedirect('/login');
+        $this->delete("/reading-plans/{$plan->id}")->assertRedirect('/login');
+        $this->assertModelExists($plan);
     }
 
     public function test_index_shows_only_own_plans_and_filters_by_status(): void
