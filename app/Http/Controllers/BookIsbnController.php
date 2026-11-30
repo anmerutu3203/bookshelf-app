@@ -9,6 +9,9 @@ use Illuminate\Http\JsonResponse;
 
 class BookIsbnController extends Controller
 {
+    /**
+     * ISBN で Google Books API を検索し、フォーム入力用の書籍情報を JSON で返す。
+     */
     public function __invoke(string $isbn, GoogleBooksService $googleBooks): JsonResponse
     {
         if (mb_strlen($isbn) !== 13) {
