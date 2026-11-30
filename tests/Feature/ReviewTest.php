@@ -126,6 +126,15 @@ class ReviewTest extends TestCase
 
     // 削除
 
+    public function test_guest_cannot_update_or_delete_review(): void
+    {
+        $review = Review::factory()->create(['comment' => '元のコメント']);
+
+        $this->put("/reviews/{$review->id}", ['rating' => 1, 'comment' => '書き換え'])->assertRedirect('/login');
+        $this->delete("/reviews/{$review->id}")->assertRedirect('/login');
+        $this->assertSame('元のコメント', $review->fresh()->comment);
+    }
+
     public function test_owner_can_delete_review_with_likes(): void
     {
         $review = Review::factory()->create();

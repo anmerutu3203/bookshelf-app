@@ -308,6 +308,24 @@ class BookTest extends TestCase
         $this->assertModelExists($book);
     }
 
+    public function test_guest_cannot_update_or_delete_book(): void
+    {
+        $book = Book::factory()->create(['title' => '元のタイトル']);
+
+        $this->put("/books/{$book->id}", $this->bookData(['title' => '書き換え']))->assertRedirect('/login');
+        $this->delete("/books/{$book->id}")->assertRedirect('/login');
+        $this->assertSame('元のタイトル', $book->fresh()->title);
+    }
+
+    public function test_missing_book_returns_404_on_edit_update_and_delete(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/books/999999/edit')->assertNotFound();
+        $this->put('/books/999999', $this->bookData())->assertNotFound();
+        $this->delete('/books/999999')->assertNotFound();
+    }
+
     // 詳細画面の編集・削除ボタン
 
     public function test_edit_and_delete_buttons_are_shown_only_to_owner(): void
