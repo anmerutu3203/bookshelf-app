@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\View\View;
 
 class NotificationController extends Controller
@@ -17,11 +18,14 @@ class NotificationController extends Controller
     }
 
     /**
-     * 自分宛ての通知だけを探すため、他人の通知 ID は 404 になる。
+     * 通知を既読にする（宛先のユーザーのみ）。他人の通知は 403、存在しない通知は 404 になる。
      */
-    public function read(Request $request, string $id): RedirectResponse
+    public function read(string $id): RedirectResponse
     {
-        $request->user()->notifications()->findOrFail($id)->markAsRead();
+        $notification = DatabaseNotification::findOrFail($id);
+        $this->authorize('update', $notification);
+
+        $notification->markAsRead();
 
         return redirect()->route('notifications.index')->with('success', '通知を既読にしました。');
     }
