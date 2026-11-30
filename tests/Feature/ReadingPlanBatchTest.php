@@ -9,6 +9,7 @@ use App\Notifications\ReadingPlanReminder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -75,6 +76,30 @@ class ReadingPlanBatchTest extends TestCase
         $this->assertSame('on_due_date', $data['timing']);
         $this->assertSame('今日が読書計画の期日です', $data['title']);
         $this->assertStringContainsString('『火花』', $data['body']);
+    }
+
+    public function test_reminder_is_sent_again_after_target_date_is_changed(): void
+    {
+        $plan = $this->plan(0);
+        $this->artisan('reading-plans:process');
+
+        $plan->changeTargetDate(today()->addDays(5));
+        $this->travel(5)->days();
+        $this->artisan('reading-plans:process');
+        $this->artisan('reading-plans:process');
+
+        $this->assertSame(
+            ['on_due_date', 'on_due_date'],
+            $plan->user->notifications->pluck('data.timing')->all(),
+        );
+    }
+
+    public function test_today_is_based_on_japan_time(): void
+    {
+        // 日本時間 12/1 8:00 は UTC では 11/30 23:00
+        $this->travelTo(Carbon::parse('2026-11-30 23:00:00', 'UTC'));
+
+        $this->assertSame('2026-12-01', today()->toDateString());
     }
 
     public function test_seeded_scenarios(): void

@@ -75,13 +75,16 @@ class BookSearchTest extends TestCase
                 && str_contains($books->url(2), 'sort=oldest'));
     }
 
-    public function test_invalid_conditions_redirect_to_index_with_error(): void
+    public function test_invalid_conditions_are_ignored(): void
     {
-        $this->get('/books?sort=unknown')
-            ->assertRedirect('/books')
-            ->assertSessionHas('error', '並び順の指定が正しくありません。');
-        $this->get('/books?genre=999')->assertSessionHas('error', '選択されたジャンルが存在しません。');
-        $this->get('/books?keyword='.str_repeat('あ', 256))->assertSessionHas('error', 'キーワードは255文字以内で入力してください。');
+        $genre = Genre::factory()->create();
+        Book::factory()->hasAttached($genre)->create(['title' => '古い', 'created_at' => now()->subDay()]);
+        Book::factory()->create(['title' => '新しい']);
+
+        $this->assertSame(['新しい', '古い'], $this->titles('?sort=unknown'));
+        $this->assertSame(['新しい', '古い'], $this->titles('?genre=abc'));
+        $this->assertSame(['新しい', '古い'], $this->titles('?keyword[]=x&genre[]=1&sort[]=title'));
+        $this->assertSame([], $this->titles('?genre=99999'));
     }
 
     public function test_index_shows_genre_options(): void

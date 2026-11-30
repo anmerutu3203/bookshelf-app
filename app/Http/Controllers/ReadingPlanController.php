@@ -73,7 +73,7 @@ class ReadingPlanController extends Controller
 
         $plan->changeTargetDate($request->date('target_date'));
 
-        return redirect()->route('reading-plans.index')->with('success', '期日を変更しました。');
+        return redirect()->route('reading-plans.index')->with('success', '読書計画を更新しました。');
     }
 
     /**
@@ -85,7 +85,7 @@ class ReadingPlanController extends Controller
 
         $plan->complete();
 
-        return redirect()->route('reading-plans.index')->with('success', '読了おめでとうございます！読書計画を読了にしました。');
+        return redirect()->route('reading-plans.index')->with('success', '読書計画を完了しました。');
     }
 
     /**
